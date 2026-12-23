@@ -1,0 +1,40 @@
+VEILLÉE
+Tes séries et tes films, rangés comme sur Netflix, à partir des vidéos de ton PC.
+
+POUR COMMENCER
+1. Fais un clic droit sur le fichier .zip, puis « Extraire tout ». Mets le dossier où tu veux.
+2. Ouvre Veillee.exe.
+3. Si Windows affiche « Windows a protégé votre ordinateur », clique sur
+   « Informations complémentaires », puis sur « Exécuter quand même ».
+   Ce message apparaît parce que l'appli n'a pas de signature payante.
+4. Choisis le dossier où sont tes vidéos. L'appli fait le reste.
+
+BON À SAVOIR
+- Il faut Windows 10 ou 11, en 64 bits.
+- Internet sert seulement à trouver les résumés et les affiches. La lecture marche sans connexion.
+- Tes vidéos ne sont jamais déplacées, renommées ni envoyées. Seuls les titres que tu
+  ajoutes servent à chercher sur TVmaze, AniList et Wikipédia.
+- Aucune vidéo n'est fournie avec l'appli.
+
+TOUCHES DU LECTEUR
+Flèche gauche / droite    reculer / avancer de 10 secondes (20 avec Maj)
+Flèche haut / bas         volume
+Espace                    pause
+F                         plein écran
+T                         épingler : petite fenêtre au-dessus des autres
+N / P                     épisode suivant / précédent
+A / S                     langue / sous-titres
+Échap                     fermer
+
+ESPACE PRIVÉ
+Les vidéos que tu ne coches pas en ajoutant un dossier vont dans Privé (en haut de l'appli).
+Tu choisis un code à 4 chiffres la première fois. L'espace se referme après 10 minutes sans rien faire.
+Rien de ce qui s'y trouve n'est cherché sur Internet.
+Le code cache ces vidéos dans Veillée. Il ne bloque pas les fichiers dans l'Explorateur Windows.
+
+METTRE À JOUR
+Ferme Veillée, puis remplace l'ancien dossier par le nouveau. Ta progression et tes notes sont
+gardées à part, dans %LOCALAPPDATA%\Veillee.
+
+DÉSINSTALLER
+Supprime le dossier de l'appli, puis %LOCALAPPDATA%\Veillee.

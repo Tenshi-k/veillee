@@ -1,0 +1,9 @@
+Veillée utilise ces logiciels libres, livrés sans modification :
+
+mpv        lecteur vidéo, licence GPL v2 ou ultérieure    https://mpv.io           sources : https://github.com/mpv-player/mpv
+FFmpeg     lecture des fichiers vidéo, licence GPL v3     https://ffmpeg.org       sources : https://ffmpeg.org/download.html
+Node.js    moteur de l'appli, licence MIT                 https://nodejs.org       sources : https://github.com/nodejs/node
+
+Le texte de la GPL v3 se trouve dans appli\outils\ffmpeg, fichier LICENSE.
+
+Infos et images : TVmaze (CC BY-SA 4.0), AniList, Wikipédia (CC BY-SA 4.0).

@@ -1,0 +1,2 @@
+{ "name": "veillee", "version": "2.2.0", "private": true, "license": "MIT", "engines": { "node": ">=24" }, "type": "module",
+  "scripts": { "start": "node src/serveur.ts --ouvrir", "paquet": "node partage-src/fabriquer.mjs", "test": "node --import ./tests/base-jetable.ts --test tests/*.test.ts" } }

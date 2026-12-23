@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#182648">
+<title>Veillée</title>
+<link rel="icon" href="/icone.svg"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="barre">
+  <a class="marque" href="#/">Veillée</a>
+  <input id="recherche" type="search" placeholder="Chercher un titre, un épisode" aria-label="Chercher dans ta collection" autocomplete="off">
+  <a class="lien-barre" href="#/prive">Privé</a>
+  <a class="lien-barre" href="#/dossiers">Dossiers</a>
+</header>
+<p id="etat" class="etat" role="status" hidden></p>
+<main id="page" tabindex="-1"></main>
+<p id="annonce" class="annonce" role="alert" hidden></p>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
