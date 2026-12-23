@@ -4,9 +4,9 @@ Tes séries et tes films, rangés comme sur Netflix, à partir des vidéos déj�
 
 *A small local "Netflix" for the videos on your Windows PC: it sorts them, finds posters and summaries, and plays them. The interface is in French.*
 
-![L'accueil de Veillée](captures/accueil.png)
+![L'accueil de Veillée](captures/accueil.jpg)
 
-<sub>Les séries des captures sont inventées, dessinées pour la démo.</sub>
+<sub>Captures prises sur une vraie collection. Les affiches et les images appartiennent à leurs ayants droit. Aucune vidéo n'est fournie avec Veillée.</sub>
 
 ## Installer
 
@@ -35,15 +35,15 @@ Tout tourne sur ton PC. Seuls les titres de ta collection sont envoyés aux site
 
 **Une série** : où tu en es, tes notes, un résumé court sans spoilers et le résumé complet si tu le demandes.
 
-![La page d'une série](captures/serie.png)
+![La page d'une série](captures/serie.jpg)
 
 **Le lecteur** : sauts de 10 ou 20 secondes, vitesse, langue, sous-titres, épinglage.
 
-![Le lecteur](captures/lecteur.png)
+![Le lecteur](captures/lecteur.jpg)
 
 **La collection** : séries et films, avec leurs affiches.
 
-![La collection](captures/collection.png)
+![La collection](captures/collection.jpg)
 
 **L'espace privé** : ouvert avec ton code, refermé tout seul après 10 minutes sans rien faire.
 
