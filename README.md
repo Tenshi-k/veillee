@@ -4,6 +4,23 @@ Tes séries et tes films, rangés comme sur Netflix, à partir des vidéos déj�
 
 *A small local "Netflix" for the videos on your Windows PC: it sorts them, finds posters and summaries, and plays them. The interface is in French.*
 
+![L'accueil de Veillée](captures/accueil.png)
+
+<sub>Les séries des captures sont inventées, dessinées pour la démo.</sub>
+
+## Installer
+
+**[Télécharger Veillee.zip](https://github.com/Tenshi-k/veillee/releases/latest/download/Veillee.zip)** (environ 148 Mo, tout est dedans, rien d'autre à installer).
+
+1. Clic droit sur le fichier, puis « Extraire tout ». Mets le dossier où tu veux.
+2. Ouvre `Veillee.exe`.
+3. Si Windows affiche « Windows a protégé votre ordinateur », clique sur « Informations complémentaires », puis « Exécuter quand même ». L'appli n'a pas de signature payante, c'est pour ça.
+4. Choisis le dossier où sont tes vidéos. Veillée fait le reste.
+
+Il faut Windows 10 ou 11, en 64 bits.
+
+**Mettre à jour** : ferme Veillée et remplace le dossier par le nouveau. Ta progression est gardée à part, dans `%LOCALAPPDATA%\Veillee`.
+
 ## Ce que ça fait
 
 - **Range tout seul** : reconnaît séries, saisons, épisodes et films d'après les noms de fichiers et de dossiers. Tes fichiers ne sont ni déplacés, ni renommés.
@@ -14,9 +31,35 @@ Tes séries et tes films, rangés comme sur Netflix, à partir des vidéos déj�
 
 Tout tourne sur ton PC. Seuls les titres de ta collection sont envoyés aux sites cités, pour trouver les infos. Aucune vidéo n'est fournie.
 
+## En images
+
+**Une série** : où tu en es, tes notes, un résumé court sans spoilers et le résumé complet si tu le demandes.
+
+![La page d'une série](captures/serie.png)
+
+**Le lecteur** : sauts de 10 ou 20 secondes, vitesse, langue, sous-titres, épinglage.
+
+![Le lecteur](captures/lecteur.png)
+
+**La collection** : séries et films, avec leurs affiches.
+
+![La collection](captures/collection.png)
+
+**L'espace privé** : ouvert avec ton code, refermé tout seul après 10 minutes sans rien faire.
+
+![L'espace privé](captures/prive.png)
+
+## Comment ça marche
+
+1. **Il lit les noms** de fichiers et de dossiers pour deviner la série, la saison et l'épisode. Quand le nom ne suffit pas, il compare la durée des vidéos avec celle des épisodes connus.
+2. **Il cherche les infos** sur TVmaze, AniList et Wikipédia, puis les garde sur ton PC. Ensuite, tout marche sans connexion.
+3. **Il lance mpv** avec toute la suite de la série et note où tu t'arrêtes.
+
+S'il se trompe d'épisode, « Corriger le classement » sur la page de la série permet de le remettre en place. Si un dossier mélange plusieurs choses, tu coches ce que tu veux voir, et le reste va dans l'espace privé.
+
 ## Lancer depuis le code
 
-Il faut Windows 10 ou 11 (64 bits) et [Node.js](https://nodejs.org) 24 ou plus récent. Aucun paquet npm à installer.
+Pour modifier l'appli, il faut [Node.js](https://nodejs.org) 24 ou plus récent. Aucun paquet npm à installer.
 
 1. Récupère le code : `git clone`, ou le bouton « Code » puis « Download ZIP ».
 2. Télécharge [mpv pour Windows](https://mpv.io/installation/) et mets `mpv.exe` dans `outils/mpv/`.
