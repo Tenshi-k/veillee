@@ -1,4 +1,4 @@
-// Lance mpv avec toute la suite de la série, et note où tu en es.
+// Lecteur classique (mpv), pour les formats que la page ne sait pas lire. Note aussi où tu en es.
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { connect, type Socket } from 'node:net'

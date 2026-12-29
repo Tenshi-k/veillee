@@ -14,6 +14,8 @@ BON À SAVOIR
 - Internet sert seulement à trouver les résumés et les affiches. La lecture marche sans connexion.
 - Tes vidéos ne sont jamais déplacées, renommées ni envoyées. Seuls les titres que tu
   ajoutes servent à chercher sur TVmaze, AniList et Wikipédia.
+- Quand tu ajoutes une vidéo dans un dossier surveillé, elle apparaît toute seule.
+- L'appli s'ouvre dans Chrome s'il est installé, sinon dans Edge.
 - Aucune vidéo n'est fournie avec l'appli.
 
 TOUCHES DU LECTEUR

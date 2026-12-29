@@ -25,7 +25,9 @@ Il faut Windows 10 ou 11, en 64 bits.
 
 - **Range tout seul** : reconnaît séries, saisons, épisodes et films d'après les noms de fichiers et de dossiers. Tes fichiers ne sont ni déplacés, ni renommés.
 - **Affiches et résumés** : trouvés sur TVmaze, AniList et Wikipédia, en français quand c'est possible, sans compte ni clé.
-- **Lecteur intégré** (mpv) : MP4, MKV, TS et les autres, reprise là où tu t'es arrêté, épisode suivant, petite fenêtre épinglée au-dessus des autres.
+- **Toujours à jour** : tu ajoutes ou retires une vidéo dans un dossier surveillé, Veillée s'en rend compte toute seule.
+- **Lecteur dans la même fenêtre** : MP4, MKV, TS, reprise là où tu t'es arrêté, épisode suivant, mini-fenêtre épinglée au-dessus des autres. Les formats rares s'ouvrent dans mpv.
+- **Léger** : s'ouvre dans Chrome s'il est installé, sinon dans Edge.
 - **Suivi** : épisodes vus, notes, favoris épinglés, recherche.
 - **Espace privé** : les vidéos que tu ne veux pas montrer passent derrière un code à 4 chiffres et ne sont jamais cherchées en ligne. Le code cache, il ne chiffre pas : les fichiers restent visibles dans l'Explorateur.
 
@@ -53,7 +55,7 @@ Tout tourne sur ton PC. Seuls les titres de ta collection sont envoyés aux site
 
 1. **Il lit les noms** de fichiers et de dossiers pour deviner la série, la saison et l'épisode. Quand le nom ne suffit pas, il compare la durée des vidéos avec celle des épisodes connus.
 2. **Il cherche les infos** sur TVmaze, AniList et Wikipédia, puis les garde sur ton PC. Ensuite, tout marche sans connexion.
-3. **Il lance mpv** avec toute la suite de la série et note où tu t'arrêtes.
+3. **Il lit la vidéo dans la page** et note où tu t'arrêtes. Les MP4 passent tels quels. Les TS et les MKV sont réemballés à la volée par ffmpeg, sans toucher à l'image. Si le navigateur ne connaît pas le format, mpv prend le relais.
 
 S'il se trompe d'épisode, « Corriger le classement » sur la page de la série permet de le remettre en place. Si un dossier mélange plusieurs choses, tu coches ce que tu veux voir, et le reste va dans l'espace privé.
 
@@ -96,7 +98,7 @@ outils/
 |---|---|
 | `src/` | le serveur local : rangement, recherche d'infos, base SQLite, lecteur |
 | `web/` | l'interface, en JavaScript simple |
-| `lecteur/` | l'habillage de mpv, en Lua |
+| `lecteur/` | l'habillage de mpv, le lecteur de secours, en Lua |
 | `partage-src/` | le lanceur Windows et la fabrication du paquet |
 | `tests/` | les tests |
 

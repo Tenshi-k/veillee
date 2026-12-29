@@ -1,44 +1,19 @@
+import { api, dire, h, heure, svg } from './outils.js'
+import { fermerPrive, regarder } from './lecteur.js'
+
 const page = document.getElementById('page'), champ = document.getElementById('recherche')
-const zoneEtat = document.getElementById('etat'), annonce = document.getElementById('annonce')
+const zoneEtat = document.getElementById('etat')
 let biblio = { series: [], dossiers: [], etat: {} }
 const saisonOuverte = {}, deplies = new Set()
 let version = 0, choix = null, brouillon = null, exploration = null, propositions = null
 let coffre = null, saisie = null // espace privé : ce que le serveur en dit, et le code en cours de frappe
 
-// Tout texte passe par des nœuds texte : un nom de fichier piégé ne peut rien exécuter.
-function h(nom, props = {}, ...enfants) {
-  const [balise, ...classes] = nom.split('.')
-  const el = document.createElement(balise || 'div')
-  if (classes.length) el.className = classes.join(' ')
-  for (const [k, v] of Object.entries(props)) {
-    if (v === null || v === undefined || v === false) continue
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
-    else if (k === 'style') for (const [p, x] of Object.entries(v)) el.style.setProperty(p, x)
-    else if (k === 'value') el.value = v
-    else el.setAttribute(k, v === true ? '' : v)
-  }
-  el.append(...enfants.flat().filter(x => x !== null && x !== undefined && x !== false))
-  return el
-}
-function svg(d) {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s
-}
 const LIRE = 'M6 3l15 9-15 9z', ETOILE = 'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z'
 
-let minuterie
-function dire(m) { annonce.textContent = m; annonce.hidden = false; clearTimeout(minuterie); minuterie = setTimeout(() => { annonce.hidden = true }, 6000) }
-async function api(chemin, corps) {
-  const r = await fetch('/api/' + chemin, corps ? { method: 'POST', body: JSON.stringify(corps) } : undefined)
-  const j = await r.json()
-  if (!r.ok) throw new Error(j.erreur || 'Ça n’a pas marché. Réessaie.')
-  return j
-}
 const agir = f => async () => { try { await f() } catch (e) { if (biblio) direEtat(biblio.etat); dire(e.message) } }
 const faire = (nom, corps) => agir(() => api(nom, corps))
 
 const minutes = s => `${Math.max(1, Math.round(s / 60))} min`
-const heure = s => { s = Math.floor(s); const m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return s >= 3600 ? `${Math.floor(s / 3600)}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}` }
 const virgule = n => String(n).replace('.', ',')
 const infos = (s, f) => (s.index ??= new Map(s.episodes.map(e => [`${e.saison}x${e.numero}`, e]))).get(`${f.info_saison}x${f.info_numero}`) ?? {}
 const film = s => s.type === 'film'
@@ -57,9 +32,18 @@ function prochain(s) {
   return l.find(f => !f.vu) ?? l[0]
 }
 const verbe = f => f.position ? `Reprendre à ${heure(f.position)}` : f.vu ? 'Revoir' : 'Regarder'
+/** Toute la suite de la série, à partir de cet épisode, dans la fenêtre. */
+function jouer(s, f) {
+  const l = presents(s).includes(f) ? presents(s) : [f]
+  regarder(l.map(x => ({ id: x.id, titre: titre(s, x), detail: film(s) ? 'Film' : `${s.titre}, ${lieu(s, x).toLowerCase()}`, reprise: x.position })), l.indexOf(f), { aLaFin: charger })
+}
+function jouerPrive(v) {
+  const l = coffre.videos.filter(x => x.rayon === v.rayon)
+  regarder(l.map(x => ({ id: x.id, titre: x.nom, detail: x.rayon, reprise: x.position })), l.indexOf(v), { prive: true, aLaFin: () => chargerPrive().catch(e => dire(e.message)) })
+}
 const EPINGLE = 'M7 2h10v2l-1.5 1.5v5L19 14v2h-6v6l-1 1-1-1v-6H5v-2l3.500-3.500v-5L7 4z'
 const boutonEpingle = s => h('button.bouton' + (s.epingle ? '.epingle' : ''), { 'data-cle': `e${s.id}`, 'aria-pressed': String(!!s.epingle), onclick: agir(async () => { const avant = s.epingle; s.epingle = avant ? null : Date.now(); rendre(); try { await api('epingler', { serie: s.id, epingle: !avant }) } catch (e) { s.epingle = avant; rendre(); throw e } }) }, svg(EPINGLE), s.epingle ? 'Épinglé' : 'Épingler')
-const boutonLire = f => h('button.bouton.fort', { onclick: faire('lire', { fichier: f.id }) }, svg(LIRE), verbe(f))
+const boutonLire = (s, f) => h('button.bouton.fort', { onclick: () => jouer(s, f) }, svg(LIRE), verbe(f))
 const point = f => h('span.point', { style: { '--fait': fait(f) + '%', flex: `${f.duree || 1} 1 0` } })
 
 function fil(s) {
@@ -76,7 +60,7 @@ function fil(s) {
 }
 
 function carteEpisode(s, f) {
-  return h('button.carte', { onclick: faire('lire', { fichier: f.id }) },
+  return h('button.carte', { onclick: () => jouer(s, f) },
     h('span.vue', {}, h('img', { src: image(f), alt: '', loading: 'lazy' }), f.position ? point(f) : null),
     h('h3', {}, titre(s, f)), h('span.petit', {}, [film(s) ? s.titre : `${s.titre}, ${lieu(s, f).toLowerCase()}`, duree(s, f) ? minutes(duree(s, f)) : ''].filter(Boolean).join(', ')))
 }
@@ -102,7 +86,7 @@ function accueil() {
     const f = prochain(s), l = presents(s), suite = l.slice(l.indexOf(f) + 1, l.indexOf(f) + 7)
     blocs.push(h('section.scene', {}, h('img', { src: film(s) && s.fond ? `/image/fond/${s.id}/grand` : image(f, 'grand'), alt: '' }),
       h('div.mots', {}, h('h1' + (s.titre.length > 22 ? '.long' : ''), {}, s.titre), film(s) ? null : h('p.ou', {}, `${lieu(s, f)} : ${titre(s, f)}`), h('p.court', {}, (film(s) ? s.resume : infos(s, f).accroche) || ''),
-        h('div.gestes', {}, boutonLire(f), h('a.bouton', { href: `#/serie/${s.id}` }, film(s) ? 'Voir la fiche' : 'Tous les épisodes')))))
+        h('div.gestes', {}, boutonLire(s, f), h('a.bouton', { href: `#/serie/${s.id}` }, film(s) ? 'Voir la fiche' : 'Tous les épisodes')))))
     if (suite.length) blocs.push(h('section.pan', {}, h('h2', {}, 'Juste après'), h('div.rangee', {}, suite.map(x => carteEpisode(s, x)))))
   }
   const autres = dispo.filter(x => x !== s && recent(x) && presents(x).some(f => !f.vu)).sort((a, b) => recent(b) - recent(a))
@@ -122,7 +106,7 @@ function ligneEpisode(s, f) {
   const e = infos(s, f), ouvert = deplies.has(f.id)
   return h('article.ep' + (f.vu ? '.vu' : ''), {},
     h('span.num', {}, String(f.episode)),
-    h('button.vue', { 'aria-label': `${verbe(f)}, ${titre(s, f)}`, onclick: faire('lire', { fichier: f.id }) }, h('img', { src: image(f), alt: '', loading: 'lazy' }), fait(f) ? point(f) : null),
+    h('button.vue', { 'aria-label': `${verbe(f)}, ${titre(s, f)}`, onclick: () => jouer(s, f) }, h('img', { src: image(f), alt: '', loading: 'lazy' }), fait(f) ? point(f) : null),
     h('div.corps', {}, h('h3', {}, titre(s, f)),
       h('p.petit', {}, [duree(s, f) ? minutes(duree(s, f)) : '', e.note ? `noté ${virgule(e.note)} sur 10` : '', f.position ? `arrêté à ${heure(f.position)}` : f.vu ? 'vu' : ''].filter(Boolean).join(', ')),
       f.duree && e.duree && f.duree < e.duree * 60 * 0.55 ? h('p.alerte', {}, `Ce fichier ne dure que ${minutes(f.duree)} : le téléchargement est sûrement incomplet.`) : null,
@@ -141,7 +125,7 @@ function pageSerie(s) {
     return h('section.scene.film', {}, s.fond ? h('img', { src: `/image/fond/${s.id}/grand`, alt: '' }) : h('img', { src: image(f, 'grand'), alt: '' }),
       s.affiche ? h('img.affiche', { src: `/image/affiche/${s.id}/grand`, alt: '' }) : null,
       h('div.mots', {}, h('h1' + (s.titre.length > 22 ? '.long' : ''), {}, s.titre), h('p.ou', {}, [s.annee, f.duree ? minutes(f.duree) : '', s.note ? `noté ${virgule(s.note)} sur 10` : ''].filter(Boolean).join(', ')),
-        h('p', {}, s.resume || 'Pas de résumé trouvé pour ce film.'), h('div.gestes', {}, boutonLire(f), boutonEpingle(s)),
+        h('p', {}, s.resume || 'Pas de résumé trouvé pour ce film.'), h('div.gestes', {}, boutonLire(s, f), boutonEpingle(s)),
         h('div.ligne', {}, etoiles(f), h('button.discret', { 'data-cle': `v${f.id}`, onclick: faire('vu', { fichier: f.id, vu: !f.vu }) }, f.vu ? 'Marquer non vu' : 'Marquer vu'))))
   }
   const n = saisons.includes(saisonOuverte[s.id]) ? saisonOuverte[s.id] : f.saison
@@ -149,7 +133,7 @@ function pageSerie(s) {
   return [
     h('section.scene.basse', {}, h('img', { src: s.fond ? `/image/fond/${s.id}/grand` : image(l[0], 'grand'), alt: '' }),
       h('div.mots', {}, h('h1' + (s.titre.length > 22 ? '.long' : ''), {}, s.titre), h('p.ou', {}, [s.annee, s.note ? `notée ${virgule(s.note)} sur 10` : ''].filter(Boolean).join(', ')), h('p.court', {}, s.resume || ''),
-        h('div.gestes', {}, boutonLire(f), boutonEpingle(s)), h('p', {}, `${lieu(s, f)} : ${titre(s, f)}`))),
+        h('div.gestes', {}, boutonLire(s, f), boutonEpingle(s)), h('p', {}, `${lieu(s, f)} : ${titre(s, f)}`))),
     h('section.pan', {}, fil(s)),
     h('section.pan', {},
       h('div.onglets', {}, h('div', { role: 'tablist', 'aria-label': 'Saisons', style: { display: 'flex', gap: '1.6rem', 'flex-wrap': 'wrap' } }, saisons.map(x => h('button.onglet', { role: 'tab', 'data-cle': `s${x}`, 'aria-selected': String(x === n), onclick: () => { saisonOuverte[s.id] = x; rendre() } }, nomSaison(x)))),
@@ -217,7 +201,7 @@ function pageCode() {
     coffre.ouvert ? h('button.discret', { onclick: () => { saisie = null; rendre() } }, 'Annuler') : null)
 }
 function cartePrivee(v) {
-  return h('button.carte', { 'data-cle': `p${v.id}`, onclick: agir(() => api('prive/lire', { video: v.id })) },
+  return h('button.carte', { 'data-cle': `p${v.id}`, onclick: () => jouerPrive(v) },
     h('span.vue', {}, h('img', { src: `/image/prive/${v.id}`, alt: '', loading: 'lazy', onerror: e => e.target.remove() }), v.position && v.duree ? h('span.point', { style: { '--fait': `${v.position / v.duree * 100}%` } }) : null),
     h('h3.nom', { title: v.nom }, v.nom), h('span.petit', {}, [v.duree ? minutes(v.duree) : '', v.position ? `arrêté à ${heure(v.position)}` : v.vu ? 'vu' : ''].filter(Boolean).join(', ')))
 }
@@ -232,7 +216,7 @@ function pagePrive(q) {
       : [h('section.pan', {}, h('p', {}, q ? `Rien pour « ${q} » ici.` : 'Rien ici pour l’instant. Les vidéos que tu ne coches pas en ajoutant un dossier arrivent dans cette page.'))])]
 }
 // Le serveur referme l'espace après 10 minutes : la page se vide en même temps.
-setInterval(async () => { if (coffre?.ouvert && !(await api('prive?etat').catch(() => ({}))).ouvert) { coffre = saisie = null; if (location.hash === '#/prive') rendre() } }, 15_000)
+setInterval(async () => { if (coffre?.ouvert && !(await api('prive?etat').catch(() => ({}))).ouvert) { fermerPrive(); coffre = saisie = null; if (location.hash === '#/prive') rendre() } }, 15_000)
 
 function pageDossiers() {
   const aller = c => agir(async () => { exploration = await api('explorer?chemin=' + encodeURIComponent(c)); rendre() })

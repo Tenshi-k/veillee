@@ -113,3 +113,36 @@ h1.long { font-size: clamp(2rem, 4.2vw, 3.4rem); }
 .cases span { flex: 1; height: 12px; border-radius: 6px; background: var(--fil); } .cases span.mis { background: var(--safran); }
 .cases input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: text; }
 .cases:focus-within { outline: 3px solid var(--safran); outline-offset: 6px; border-radius: 4px; }
+
+/* Le lecteur occupe toute la fenêtre, par-dessus la page */
+.regarde { overflow: hidden; }
+.lecteur { position: fixed; inset: 0; z-index: 8; overflow: hidden; background: #000; cursor: none; } .lecteur:focus { outline: none; }
+.lecteur.actif { cursor: default; }
+.lecteur video { width: 100%; height: 100%; display: block; object-fit: contain; }
+.lecteur video::cue { font: 600 1.1em 'Segoe UI', sans-serif; color: var(--coton); background: rgb(0 0 0 / .6); }
+.lecteur .haut, .lecteur .bas { position: absolute; inset-inline: 0; opacity: 0; pointer-events: none; transition: opacity .18s; }
+.lecteur.actif :is(.haut, .bas), .lecteur :is(.haut, .bas):focus-within { opacity: 1; pointer-events: auto; }
+.lecteur .haut { top: 0; display: flex; align-items: center; gap: 1rem; padding: 1.2rem 1.6rem 3.5rem; background: linear-gradient(rgb(24 38 72 / .92), transparent); }
+.lecteur .bas { bottom: 0; padding: 4rem 1.6rem 1.1rem; background: linear-gradient(transparent, rgb(24 38 72 / .95) 60%); }
+.lecteur .haut h2 { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.bl { display: inline-grid; place-items: center; min-width: 2.75rem; height: 2.75rem; border-radius: 6px; } .bl:hover, .bl.mis { color: var(--safran); }
+.bl svg { width: 1.6rem; height: 1.6rem; fill: currentColor; }
+.bl.saut { font: 600 1.25rem Bahnschrift, sans-serif; }
+.commandes { display: flex; align-items: center; gap: .3rem; } .commandes .pousse { flex: 1; }
+.commandes select { min-height: 2.4rem; max-width: 12rem; } .temps { padding-inline: .6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.volume { width: 6rem; accent-color: var(--safran); }
+/* Le fil du lecteur : les mêmes points de couture, colorés jusqu'à la position */
+.ligne-temps { position: relative; height: 1.8rem; display: grid; align-items: center; margin-bottom: .3rem; }
+.trait { height: 6px; background: linear-gradient(to right, var(--safran) var(--fait, 0%), #a9b6d2 var(--fait, 0%) var(--pret, 0%), #55688f var(--pret, 0%)); mask: repeating-linear-gradient(to right, #000 0 17px, transparent 17px 22px); transition: height .12s; }
+.ligne-temps:hover .trait, .ligne-temps:focus-within .trait { height: 10px; }
+.ligne-temps input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ligne-temps:has(input:focus-visible) { outline: 3px solid var(--safran); outline-offset: 2px; border-radius: 4px; }
+.survol { position: absolute; bottom: 100%; transform: translateX(-50%); padding: .1rem .5rem; border-radius: 4px; background: var(--coton); color: var(--indigo); font-weight: 600; pointer-events: none; }
+.bulle { position: absolute; top: 50%; right: 14%; transform: translateY(-50%); padding: .6rem 1.4rem; border-radius: 6px; background: rgb(24 38 72 / .8); color: var(--safran); font: 700 2.2rem Bahnschrift, sans-serif; } .bulle.gauche { right: auto; left: 14%; }
+.attente { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); padding: .5rem 1.1rem; border-radius: 6px; background: rgb(24 38 72 / .8); font-weight: 600; }
+.suite { position: absolute; right: 1.6rem; bottom: 8.5rem; display: grid; gap: .2rem; max-width: min(25rem, calc(100vw - 3.2rem)); padding: 1rem 1.4rem; text-align: left; border-radius: 6px; background: var(--safran); color: var(--indigo); } .suite:hover { background: var(--coton); }
+.suite strong { font: 700 1.5rem/1.15 Bahnschrift, sans-serif; }
+.panne { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.2rem; padding: 2rem; text-align: center; background: rgb(24 38 72 / .94); font-size: 1.2rem; }
+@media (max-width: 60rem) { .volume { display: none; } }
+@media (max-width: 46rem) { .commandes { flex-wrap: wrap; } .commandes .pousse { flex-basis: 100%; height: 0; } }
+@media (prefers-reduced-motion: reduce) { .lecteur :is(.haut, .bas), .trait { transition: none; } }

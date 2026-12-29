@@ -8,7 +8,9 @@ import { DONNEES, IMAGES, RACINE } from './chemins.ts'
 import { ensemble, faire, tout, un, type LigneFichier, type Serie } from './base.ts'
 import { analyser, contenu, etat, ranger } from './analyse.ts'
 import { candidats, identifier, image } from './infos.ts'
-import { enLecture, lire, lirePrive } from './lecteur.ts'
+import { enLecture, lire, lirePrive, noter } from './lecteur.ts'
+import { fichePublique, servir } from './flux.ts'
+import { veiller } from './veilleur.ts'
 import * as prive from './prive.ts'
 import { apercu } from './medias.ts'
 
@@ -40,7 +42,7 @@ function bibliotheque() {
 
 class Refus extends Error {}
 const entier = (x: unknown) => { if (!Number.isInteger(x) || (x as number) < 0) throw new Refus('Valeur invalide.'); return x as number }
-const relancer = () => { analyser(prevenir).catch(e => { console.error(e); etat.erreur = 'L’analyse s’est arrêtée. Relance-la depuis Dossiers.'; prevenir() }) }
+const relancer = (dossiers?: string[]) => { analyser(prevenir, dossiers).catch(e => { console.error(e); etat.erreur = 'L’analyse s’est arrêtée. Relance-la depuis Dossiers.'; prevenir() }) }
 
 const jeton = (req: IncomingMessage) => req.headers.cookie?.match(/(?:^|; )veillee_prive=([a-f0-9]+)/)?.[1]
 const donner = (res: ServerResponse, j: string) => { res.setHeader('set-cookie', `veillee_prive=${j}; HttpOnly; SameSite=Strict; Path=/`) }
@@ -49,10 +51,13 @@ const actionsPrivees: Record<string, (c: any, req: IncomingMessage, res: ServerR
   ouvrir: (c, _, res) => donner(res, prive.entrer(c.code)),
   fermer: () => prive.fermer(),
   lire: (c, req) => { if (!prive.ouvert(jeton(req))) throw new Refus('L’espace privé s’est refermé. Remets ton code.'); prive.prolonger(); return lirePrive(entier(c.video), prevenir) },
+  position: (c, req) => { if (!prive.ouvert(jeton(req))) throw new Refus('L’espace privé s’est refermé. Remets ton code.'); const f = cheminPrive(entier(c.id)); if (f) prive.noterPrive(f, Number(c.position), Number(c.duree)) },
 }
+const cheminPrive = (id: number) => un<{ chemin: string }>('SELECT chemin FROM prives WHERE id = ? AND present = 1', id)?.chemin
 
 const actions: Record<string, (c: any) => unknown> = {
   lire: c => lire(entier(c.fichier), prevenir).then(() => null),
+  position: c => { const f = un<{ chemin: string }>('SELECT chemin FROM fichiers WHERE id = ?', entier(c.id)); if (f) noter(f.chemin, Number(c.position), Number(c.duree)) },
   vu: c => { faire('UPDATE fichiers SET vu = ?, position = 0 WHERE id = ?', c.vu ? 1 : 0, entier(c.fichier)) },
   epingler: c => { faire('UPDATE series SET epingle = ? WHERE id = ?', c.epingle ? Date.now() : null, entier(c.serie)) },
   note: c => { const n = entier(c.note); if (n > 5) throw new Refus('Note de 0 à 5.'); faire('UPDATE fichiers SET ma_note = ? WHERE id = ?', n || null, entier(c.fichier)) },
@@ -69,11 +74,11 @@ const actions: Record<string, (c: any) => unknown> = {
     const d = resolve(String(c.chemin))
     if (!existsSync(d) || !statSync(d).isDirectory()) throw new Refus('Ce dossier n’existe pas.')
     const filtre = Array.isArray(c.titres) ? JSON.stringify(c.titres.map(String)) : null
-    faire('INSERT INTO dossiers (chemin, filtre) VALUES (?, ?) ON CONFLICT(chemin) DO UPDATE SET filtre = excluded.filtre', d, filtre); relancer()
+    faire('INSERT INTO dossiers (chemin, filtre) VALUES (?, ?) ON CONFLICT(chemin) DO UPDATE SET filtre = excluded.filtre', d, filtre); veilleur?.verifier(); relancer([d])
   },
   retirer: c => {
     const d = String(c.chemin)
-    faire('DELETE FROM dossiers WHERE chemin = ?', d)
+    faire('DELETE FROM dossiers WHERE chemin = ?', d); veilleur?.verifier()
     // Les titres disparaissent de l'appli, la progression reste si tu remets le dossier.
     for (const f of tout<{ id: number; chemin: string }>('SELECT id, chemin FROM fichiers')) if (f.chemin.startsWith(d.endsWith('\\') ? d : d + '\\')) faire('UPDATE fichiers SET present = 0 WHERE id = ?', f.id)
     for (const f of prive.chemins()) if (f.startsWith(d.endsWith('\\') ? d : d + '\\')) faire('UPDATE prives SET present = 0 WHERE chemin = ?', f)
@@ -119,7 +124,7 @@ const serveur = createServer(async (req, res) => {
   try {
     // Seule notre propre page peut parler à l'appli, pas un site ouvert dans un autre onglet.
     if (req.headers.host !== `127.0.0.1:${PORT}`) { res.writeHead(403).end(); return }
-    res.setHeader('content-security-policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+    res.setHeader('content-security-policy', "default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
     res.setHeader('x-content-type-options', 'nosniff')
     const url = new URL(req.url!, ORIGINE), p = url.pathname
     if (req.method === 'POST') {
@@ -128,7 +133,10 @@ const serveur = createServer(async (req, res) => {
       if (secret) { await secret(await corps(req), req, res); repondre(res, null); return }
       const action = Object.hasOwn(actions, p.slice(5)) && p.startsWith('/api/') ? actions[p.slice(5)] : null
       if (!action) { res.writeHead(404).end(); return }
-      await action(await corps(req)); repondre(res, null); etat.version++; prevenir(); return
+      const c = await corps(req)
+      await action(c); repondre(res, null)
+      if (p !== '/api/position') { etat.version++; prevenir() } // la page n'a pas à se redessiner pendant qu'on regarde
+      return
     }
     if (p === '/api/bibliotheque') return repondre(res, bibliotheque())
     if (p === '/api/prive') {
@@ -141,6 +149,16 @@ const serveur = createServer(async (req, res) => {
       const im = prive.ouvert(jeton(req)) ? await prive.preparer(Number(ip[1])) : null
       if (!im?.length) { res.writeHead(404, { 'cache-control': 'no-store' }).end(); return }
       res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' }).end(im); return
+    }
+    const video = p.match(/^\/video\/(prive\/)?(\d+)\/(fiche|fichier|flux|sous)$/)
+    if (video) {
+      if (req.headers['sec-fetch-site'] === 'cross-site') { res.writeHead(403).end(); return }
+      if (video[1] && !prive.ouvert(jeton(req))) throw new Refus('L’espace privé s’est refermé. Remets ton code.')
+      if (video[1]) prive.prolonger()
+      const chemin = video[1] ? cheminPrive(Number(video[2])) : un<{ chemin: string }>('SELECT chemin FROM fichiers WHERE id = ?', Number(video[2]))?.chemin
+      if (!chemin || !existsSync(chemin)) throw new Refus('Fichier introuvable. Si ton disque est débranché, rebranche-le puis réessaie.')
+      if (video[3] === 'fiche') return repondre(res, await fichePublique(chemin))
+      return await servir(req, res, chemin, video[3], url.searchParams)
     }
     if (p === '/api/explorer') return repondre(res, await explorer(url.searchParams.get('chemin') ?? ''))
     if (p === '/api/candidats') return repondre(res, await candidats(url.searchParams.get('q') ?? ''))
@@ -164,7 +182,7 @@ const serveur = createServer(async (req, res) => {
       if (!f) { res.writeHead(404).end(); return }
       return fichier(res, await apercu(f.id, f.mtime, f.chemin, f.duree > 0 ? f.duree : 1200, Number(ap[2])), true)
     }
-    const page = { '/': 'index.html', '/style.css': 'style.css', '/app.js': 'app.js', '/icone.svg': 'icone.svg' }[p]
+    const page = { '/': 'index.html', '/style.css': 'style.css', '/app.js': 'app.js', '/lecteur.js': 'lecteur.js', '/outils.js': 'outils.js', '/icone.svg': 'icone.svg' }[p]
     if (page) return fichier(res, join(RACINE, 'web', page))
     res.writeHead(404).end()
   } catch (e: any) {
@@ -175,17 +193,20 @@ const serveur = createServer(async (req, res) => {
 })
 
 function ouvrir() {
-  const edge = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find(existsSync)
-  if (edge) spawn(edge, [`--app=${ORIGINE}/`, '--start-maximized'], { detached: true, stdio: 'ignore' }).unref()
+  // Chrome d'abord : s'il est déjà ouvert, Veillée n'y ajoute qu'une page. Edge en secours, présent sur tous les Windows.
+  const bases = [process.env.LOCALAPPDATA, process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(b => b !== undefined)
+  const navigateur = ['Google\\Chrome\\Application\\chrome.exe', 'Microsoft\\Edge\\Application\\msedge.exe'].flatMap(n => bases.map(b => join(b, n))).find(existsSync)
+  if (navigateur) spawn(navigateur, [`--app=${ORIGINE}/`, '--start-maximized'], { detached: true, stdio: 'ignore' }).unref()
   else spawn('explorer.exe', [ORIGINE], { detached: true, stdio: 'ignore' }).unref()
 }
+let veilleur: ReturnType<typeof veiller> | undefined
 const doitOuvrir = process.argv.includes('--ouvrir')
 serveur.on('error', (e: any) => {
   if (e.code !== 'EADDRINUSE') throw e
   if (doitOuvrir) ouvrir() // déjà lancée : on rouvre juste la fenêtre
   setTimeout(() => process.exit(0), 500)
 })
-serveur.listen(PORT, '127.0.0.1', () => { console.log(`Veillée tourne sur ${ORIGINE}`); if (doitOuvrir) { ouvrir(); relancer() } else if (un('SELECT 1 FROM series WHERE cherche = 0 OR francais = 0')) relancer() })
+serveur.listen(PORT, '127.0.0.1', () => { console.log(`Veillée tourne sur ${ORIGINE}`); veilleur = veiller(() => tout<{ chemin: string }>('SELECT chemin FROM dossiers').map(d => d.chemin), d => relancer([d])); if (doitOuvrir) { ouvrir(); relancer() } else if (un('SELECT 1 FROM series WHERE cherche = 0 OR francais = 0')) relancer() })
 
 // Fenêtre fermée et rien en lecture : l'appli s'éteint pour libérer la mémoire.
 if (doitOuvrir) {

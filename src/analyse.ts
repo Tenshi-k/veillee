@@ -80,6 +80,8 @@ export async function contenu(racine: string, caches = new Set<string>()) {
 }
 
 let encore = false
+let suivants: Set<string> | null = new Set() // dossiers à revoir ensuite ; null : tous
+const dans = (a: string, b: string) => (a + sep).startsWith(b.endsWith(sep) ? b : b + sep)
 
 /** Le rayon d'une vidéo privée : « Téléchargements », ou le nom de son sous-dossier. */
 function rayonDe(chemin: string, racine: string) {
@@ -102,8 +104,9 @@ function reunir(id: number) {
   }
 }
 
-export async function analyser(prevenir: () => void) {
-  if (etat.enCours) { encore = true; return }
+/** Sans liste : tous les dossiers. Avec : seulement ceux-là, et ceux qui les contiennent ou qu'ils contiennent. */
+export async function analyser(prevenir: () => void, seulement?: string[]) {
+  if (etat.enCours) { encore = true; if (!seulement) suivants = null; else for (const d of seulement) suivants?.add(d); return }
   const dire = (m: string, donnees = false) => { etat.message = m; if (donnees) etat.version++; prevenir() }
   const mesurer = async (liste: { id: number; chemin: string }[]) => {
     let faits = 0
@@ -118,6 +121,7 @@ export async function analyser(prevenir: () => void) {
     dire('Je parcours tes dossiers')
     const touchees = new Set<number>()
     for (const { chemin: racine, filtre } of tout<{ chemin: string; filtre: string | null }>('SELECT * FROM dossiers')) {
+      if (seulement && !seulement.some(d => dans(d, racine) || dans(racine, d))) continue
       const prefixe = racine.endsWith(sep) ? racine : racine + sep
       const garder = filtre ? new Set<string>(JSON.parse(filtre)) : null
       const connus = new Map(tout<LigneFichier>('SELECT * FROM fichiers').filter(f => f.chemin.startsWith(prefixe)).map(f => [f.chemin, f]))
@@ -183,5 +187,5 @@ export async function analyser(prevenir: () => void) {
     ])
     await parLots(aPreparer(), 1, async id => { if (!encore) await preparer(id) })
   } finally { etat.enCours = false; dire('', true) }
-  if (encore) { encore = false; await analyser(prevenir) }
+  if (encore) { const l = suivants; encore = false; suivants = new Set(); await analyser(prevenir, l ? [...l] : undefined) }
 }
